@@ -2214,7 +2214,7 @@ Format as markdown suitable for technical documentation.`;
 }
 
 // src/server.ts
-var VERSION = "1.2.2";
+var VERSION = "1.3.0";
 function createServer() {
   const server = new Server(
     {
