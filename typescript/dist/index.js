@@ -1782,7 +1782,8 @@ async function handleToolCall(name, args) {
       };
     }
     case "explain_query": {
-      return await client.explainQuery(args.sql, args.analyze);
+      const result = await client.explainQuery(args.sql, args.analyze);
+      return { database: client.alias, ...result };
     }
     case "list_schemas": {
       const schemas = await client.listSchemas();

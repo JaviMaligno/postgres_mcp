@@ -12,6 +12,9 @@ class FakeClient:
     def get_database_info(self):
         return {"database": "selected"}
 
+    def explain_query(self, sql, analyze=False):
+        return {"success": True, "plan": []}
+
     def execute_query(self, sql, **kwargs):
         self.calls.append((sql, kwargs))
         return {"rows": [], "columns": [], "row_count": 1, "message": "ok"}
@@ -70,6 +73,16 @@ def test_query_names_the_resolved_connection_when_default_is_used(monkeypatch):
     monkeypatch.setattr(server, "get_client", lambda alias=None: FakeClient())
 
     assert server.query("SELECT 1")["database"] == "main"
+
+
+def test_explain_query_names_the_resolved_connection(monkeypatch):
+    monkeypatch.setattr(server, "get_client", lambda alias=None: FakeClient())
+
+    assert server.explain_query("SELECT 1") == {
+        "database": "main",
+        "success": True,
+        "plan": [],
+    }
 
 
 def test_list_databases_does_not_open_a_connection(monkeypatch):

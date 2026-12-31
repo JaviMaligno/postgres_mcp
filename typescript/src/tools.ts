@@ -300,7 +300,8 @@ export async function handleToolCall(
     }
 
     case 'explain_query': {
-      return await client.explainQuery(args.sql as string, args.analyze as boolean);
+      const result = await client.explainQuery(args.sql as string, args.analyze as boolean);
+      return { database: client.alias, ...result };
     }
 
     case 'list_schemas': {

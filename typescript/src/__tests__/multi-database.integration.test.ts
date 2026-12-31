@@ -97,6 +97,20 @@ describe.skipIf(!hasDatabase)('multiple connections against a live server', () =
     });
   });
 
+  it('names the resolved connection in explain_query results', async () => {
+    expect(await handleToolCall('explain_query', { sql: 'SELECT 1' })).toMatchObject({
+      success: true,
+      database: 'readonly',
+    });
+    // A plan that fails is reported as a result, so it is attributed too.
+    expect(
+      await handleToolCall('explain_query', {
+        sql: 'SELECT * FROM mcp_no_such_table',
+        database: 'writable',
+      })
+    ).toMatchObject({ success: false, database: 'writable' });
+  });
+
   it('refuses writes on the read-only alias, naming it', async () => {
     const result = (await handleToolCall('execute', {
       database: 'readonly',

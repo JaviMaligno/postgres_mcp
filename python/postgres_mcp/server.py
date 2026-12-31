@@ -151,7 +151,8 @@ def explain_query(
         Execution plan in JSON format with cost estimates
     """
     client = get_client(database)
-    return client.explain_query(sql, analyze=analyze)
+    result = client.explain_query(sql, analyze=analyze)
+    return {"database": client.alias, **result}
 
 
 # ==================== SCHEMA TOOLS ====================
