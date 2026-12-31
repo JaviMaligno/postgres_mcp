@@ -4,7 +4,8 @@ from postgres_mcp import server
 
 
 class FakeClient:
-    def __init__(self, allow_write=False):
+    def __init__(self, allow_write=False, alias="main"):
+        self.alias = alias
         self.allow_write = allow_write
         self.calls = []
 
@@ -13,7 +14,7 @@ class FakeClient:
 
     def execute_query(self, sql, **kwargs):
         self.calls.append((sql, kwargs))
-        return {"row_count": 1, "message": "ok"}
+        return {"rows": [], "columns": [], "row_count": 1, "message": "ok"}
 
 
 def test_database_info_routes_to_requested_alias(monkeypatch):
@@ -30,7 +31,7 @@ def test_database_info_routes_to_requested_alias(monkeypatch):
 
 
 def test_execute_uses_selected_connection_write_permission(monkeypatch):
-    readonly = FakeClient(allow_write=False)
+    readonly = FakeClient(allow_write=False, alias="analytics")
     monkeypatch.setattr(server, "get_client", lambda alias=None: readonly)
     monkeypatch.setattr(
         server,
@@ -41,11 +42,12 @@ def test_execute_uses_selected_connection_write_permission(monkeypatch):
     result = server.execute("DELETE FROM events", database="analytics")
 
     assert result["success"] is False
+    assert result["database"] == "analytics"
     assert readonly.calls == []
 
 
 def test_execute_allows_connection_even_if_legacy_default_is_readonly(monkeypatch):
-    writable = FakeClient(allow_write=True)
+    writable = FakeClient(allow_write=True, alias="scratch")
     monkeypatch.setattr(server, "get_client", lambda alias=None: writable)
     monkeypatch.setattr(
         server,
@@ -55,8 +57,19 @@ def test_execute_allows_connection_even_if_legacy_default_is_readonly(monkeypatc
 
     result = server.execute("DELETE FROM scratch", database="scratch")
 
-    assert result == {"success": True, "row_count": 1, "message": "ok"}
+    assert result == {
+        "success": True,
+        "database": "scratch",
+        "row_count": 1,
+        "message": "ok",
+    }
     assert writable.calls == [("DELETE FROM scratch", {"allow_write": True})]
+
+
+def test_query_names_the_resolved_connection_when_default_is_used(monkeypatch):
+    monkeypatch.setattr(server, "get_client", lambda alias=None: FakeClient())
+
+    assert server.query("SELECT 1")["database"] == "main"
 
 
 def test_list_databases_does_not_open_a_connection(monkeypatch):

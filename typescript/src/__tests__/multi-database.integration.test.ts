@@ -73,6 +73,30 @@ describe.skipIf(!hasDatabase)('multiple connections against a live server', () =
     expect(info).toBeTruthy();
   });
 
+  it('names the resolved connection in query results', async () => {
+    const sql = 'SELECT 1 AS n';
+
+    // Omitted: the default alias has to be spelled out in the result.
+    expect(await handleToolCall('query', { sql })).toMatchObject({ database: 'readonly' });
+    expect(await handleToolCall('query', { sql, database: 'writable' })).toMatchObject({
+      database: 'writable',
+    });
+  });
+
+  it('names the resolved connection in execute results', async () => {
+    const sql = 'UPDATE pg_catalog.pg_description SET description = description WHERE false';
+
+    expect(await handleToolCall('execute', { sql })).toMatchObject({
+      success: false,
+      database: 'readonly',
+    });
+    expect(await handleToolCall('execute', { sql, database: 'writable' })).toMatchObject({
+      success: true,
+      database: 'writable',
+      row_count: 0,
+    });
+  });
+
   it('refuses writes on the read-only alias, naming it', async () => {
     const result = (await handleToolCall('execute', {
       database: 'readonly',

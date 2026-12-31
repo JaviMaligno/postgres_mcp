@@ -84,6 +84,9 @@ def query(sql: str, database: Optional[str] = None) -> dict:
     result = client.execute_query(sql, allow_write=False, max_rows=settings.max_rows)
 
     response = {
+        # The resolved alias, so the result says which connection produced it
+        # even when the call relied on the default.
+        "database": client.alias,
         "rows": result["rows"],
         "row_count": result["row_count"],
         "columns": result["columns"],
@@ -116,6 +119,7 @@ def execute(sql: str, database: Optional[str] = None) -> dict:
     if not client.allow_write:
         return {
             "success": False,
+            "database": client.alias,
             "error": (
                 "Write operations are disabled for this database. "
                 "Set allowWrite=true on its connection to enable."
@@ -125,6 +129,7 @@ def execute(sql: str, database: Optional[str] = None) -> dict:
 
     return {
         "success": True,
+        "database": client.alias,
         "row_count": result["row_count"],
         "message": result.get("message", "Query executed successfully"),
     }

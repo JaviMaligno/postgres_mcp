@@ -1751,6 +1751,9 @@ async function handleToolCall(name, args) {
         maxRows: settings.maxRows
       });
       return {
+        // The resolved alias, so the result says which connection produced it
+        // even when the call relied on the default.
+        database: client.alias,
         rows: result.rows,
         row_count: result.row_count,
         columns: result.columns,
@@ -1764,6 +1767,7 @@ async function handleToolCall(name, args) {
       if (!client.allowWrite) {
         return {
           success: false,
+          database: client.alias,
           error: `Write operations are disabled for database "${client.alias}". Set ALLOW_WRITE_OPERATIONS=true, or "allowWrite": true on that connection, to enable.`
         };
       }
@@ -1772,6 +1776,7 @@ async function handleToolCall(name, args) {
       });
       return {
         success: true,
+        database: client.alias,
         row_count: result.row_count,
         message: result.message || "Query executed successfully"
       };
