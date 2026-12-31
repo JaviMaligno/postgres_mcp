@@ -104,6 +104,9 @@ POSTGRES_CONNECTIONS='[
 - Every other tool takes an optional **`database`** argument naming an alias.
   Omit it and you get the default connection — so an existing single-database
   setup keeps working with no changes at all.
+- `query`, `execute` and `explain_query` results carry the resolved alias in
+  `database`, so a result identifies its connection even when the call used the
+  default.
 - **`allowWrite` is per connection**, falling back to `ALLOW_WRITE_OPERATIONS`.
   A production replica stays read-only while a local database allows writes.
 - `default: true` marks the connection used when `database` is omitted;
